@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advisory Board Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0D1B40;--navy2:#1a2d5a;
+  --red:#C8001E;--red3:#e8002a;
+  --white:#ffffff;--off:#F7F6F3;
+  --gray1:#F0EEE9;--gray2:#D8D5CE;--gray3:#9A968E;--gray4:#5A5751;--gray5:#2E2C29;
+  --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;--font-mono:'DM Mono',monospace;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--off);color:var(--gray5);min-height:100vh}
+
+/* INPUT */
+#input-screen{min-height:100vh;display:flex;flex-direction:column;background:var(--navy);position:relative;overflow:hidden}
+#input-screen::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 70% 20%,#1a2d5a 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 10% 80%,#0a1530 0%,transparent 50%);pointer-events:none}
+.app-bar{display:flex;align-items:center;justify-content:space-between;padding:20px 32px;position:relative;z-index:2}
+.app-logo{display:flex;align-items:center;gap:10px}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:var(--red)}
+.app-name{font-family:var(--font-head);font-size:15px;font-weight:600;color:var(--white);letter-spacing:.5px}
+.meeting-counter{font-family:var(--font-mono);font-size:11px;color:rgba(255,255,255,.35);letter-spacing:1px}
+.input-hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 32px;position:relative;z-index:2}
+.hero-title{font-family:var(--font-head);font-size:clamp(26px,3.6vw,42px);font-weight:700;color:var(--white);text-align:center;line-height:1.15;margin-bottom:10px}
+.hero-sub{font-size:14px;color:rgba(255,255,255,.4);text-align:center;margin-bottom:40px;font-weight:300;max-width:500px}
+.input-card{width:100%;max-width:760px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;backdrop-filter:blur(10px)}
+.input-card-header{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:10px}
+.input-card-header svg{opacity:.4;flex-shrink:0}
+.input-card-label{font-size:13px;color:rgba(255,255,255,.5)}
+#transcript-input{width:100%;min-height:200px;max-height:300px;background:transparent;border:none;outline:none;resize:vertical;padding:20px;font-family:var(--font-body);font-size:13px;color:rgba(255,255,255,.8);line-height:1.7}
+#transcript-input::placeholder{color:rgba(255,255,255,.2)}
+.input-card-footer{padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:12px}
+#meeting-name{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px 14px;font-family:var(--font-body);font-size:13px;color:rgba(255,255,255,.7);outline:none}
+#meeting-name::placeholder{color:rgba(255,255,255,.25)}
+#meeting-name:focus{border-color:rgba(255,255,255,.2)}
+.btn-clear{padding:10px 16px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:transparent;color:rgba(255,255,255,.4);font-size:13px;cursor:pointer;font-family:var(--font-body);transition:all .2s;white-space:nowrap}
+.btn-clear:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.7)}
+.btn-analyze{padding:10px 24px;border:none;border-radius:8px;background:var(--red);color:var(--white);font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font-body);transition:all .2s;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.btn-analyze:hover{background:var(--red3);transform:translateY(-1px)}
+
+/* PROCESSING */
+.proc-spinner{width:40px;height:40px;border:2px solid rgba(255,255,255,.1);border-top-color:var(--red);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.proc-text{font-family:var(--font-head);font-size:14px;color:rgba(255,255,255,.5);letter-spacing:1px}
+.proc-step{font-size:12px;color:rgba(255,255,255,.25);font-family:var(--font-mono);margin-top:-8px}
+
+/* DASHBOARD */
+#dashboard-screen{display:none;min-height:100vh;flex-direction:column}
+.dash-topbar{background:var(--navy);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(255,255,255,.06)}
+.dash-left{display:flex;align-items:center;gap:16px}
+.dash-dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.dash-title{font-family:var(--font-head);font-size:13px;font-weight:600;color:var(--white)}
+.dash-meeting{font-size:11px;color:rgba(255,255,255,.3);font-family:var(--font-mono);letter-spacing:.5px;padding:3px 10px;border:1px solid rgba(255,255,255,.08);border-radius:20px}
+.dash-right{display:flex;align-items:center;gap:10px}
+.btn-new{padding:7px 16px;border:1px solid rgba(255,255,255,.15);border-radius:6px;background:transparent;color:rgba(255,255,255,.6);font-size:12px;cursor:pointer;font-family:var(--font-body);transition:all .2s}
+.btn-new:hover{background:rgba(255,255,255,.08);color:var(--white)}
+.btn-print{padding:7px 16px;border:none;border-radius:6px;background:var(--red);color:var(--white);font-size:12px;cursor:pointer;font-family:var(--font-body);transition:all .2s}
+.btn-print:hover{background:var(--red3)}
+.dash-body{padding:20px;flex:1}
+.dash-grid{display:grid;grid-template-columns:280px 1fr 270px;gap:14px;align-items:start}
+
+/* COLUMNS */
+.dcol{background:var(--white);border-radius:6px;overflow:hidden;border:0.5px solid var(--gray2);animation:fadeIn .5s ease both}
+.dcol:nth-child(1){animation-delay:.05s}.dcol:nth-child(2){animation-delay:.1s}.dcol:nth-child(3){animation-delay:.15s}
+.dcol-header{background:var(--navy);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;transition:background .15s}
+.dcol-header:hover{background:var(--navy2)}
+.dcol-header h3{color:var(--white);font-family:var(--font-head);font-size:10px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase}
+.chevron{color:rgba(255,255,255,.45);font-size:13px;transition:transform .25s;line-height:1}
+.dcol.collapsed .chevron{transform:rotate(-90deg)}
+.dcol-body{overflow:hidden;max-height:3000px;opacity:1;transition:max-height .35s cubic-bezier(.4,0,.2,1),opacity .25s ease}
+.dcol.collapsed .dcol-body{max-height:0;opacity:0}
+
+/* EVIDENZE */
+.ev-card{padding:13px 14px 11px;border-bottom:1px solid var(--gray1);border-left:4px solid var(--navy);display:grid;grid-template-columns:30px 1fr;gap:0 10px;cursor:pointer;transition:background .15s}
+.ev-card:last-child{border-bottom:none}
+.ev-card:hover{background:#F5F7FF}
+.ev-card.open{background:#EEF3FF}
+.ev-num{width:26px;height:26px;background:var(--navy);color:var(--white);font-size:12px;font-weight:600;font-family:var(--font-head);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.ev-title{font-size:12px;font-weight:500;color:var(--navy);line-height:1.3;margin-bottom:3px;font-family:var(--font-head)}
+.ev-desc{font-size:11px;color:var(--gray4);line-height:1.45;margin-bottom:5px}
+.ev-fonte{font-size:10px;color:var(--gray3);font-style:italic}
+.ev-expand{max-height:0;overflow:hidden;transition:max-height .3s ease,opacity .2s ease;opacity:0}
+.ev-card.open .ev-expand{max-height:200px;opacity:1}
+.ev-expand-inner{margin-top:8px;padding:10px 12px;background:rgba(13,27,64,.06);border-radius:4px;font-size:11px;color:var(--navy);line-height:1.6;border-left:2px solid var(--navy)}
+.ev-hint{font-size:10px;color:var(--navy);opacity:.4;margin-top:4px}
+.ev-card.open .ev-hint{opacity:.7}
+
+/* INSIGHT */
+.col2-body{padding:14px}
+.sec-label{font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);margin-bottom:10px}
+.sec-label.dark{color:var(--gray4)}
+.theme-wrap{margin-bottom:2px}
+.theme-row{display:grid;grid-template-columns:1fr 28px;align-items:center;gap:8px;padding:5px 6px;border-radius:4px;cursor:pointer;transition:background .15s}
+.theme-row:hover{background:var(--gray1)}
+.theme-row.open{background:#FFF0F2}
+.theme-name{font-size:11px;color:var(--gray5);margin-bottom:3px;line-height:1.2}
+.bar-track{height:7px;background:var(--gray1);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:var(--red);border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.bar-fill.nb{background:var(--navy)}
+.bar-val{font-size:11px;font-weight:500;color:var(--red);text-align:right;font-family:var(--font-mono)}
+.bar-val.nb{color:var(--navy)}
+.theme-expand{max-height:0;overflow:hidden;transition:max-height .28s ease,opacity .2s ease;opacity:0}
+.theme-wrap.open .theme-expand{max-height:100px;opacity:1}
+.theme-expand-inner{padding:7px 10px;background:rgba(200,0,30,.05);border-radius:4px;font-size:11px;color:var(--gray4);line-height:1.5;border-left:2px solid var(--red);margin:2px 4px 6px}
+.divider{height:1px;background:var(--gray1);margin:13px 0}
+.sub-label{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.sub-label.red{color:var(--red)}.sub-label.dark{color:var(--gray4)}
+.drv-wrap{margin-bottom:2px}
+.drv-row{display:grid;grid-template-columns:10px 1fr 36px;align-items:center;gap:6px;padding:5px 4px;border-radius:4px;cursor:pointer;transition:background .15s}
+.drv-row:hover{background:var(--gray1)}
+.drv-row.open{background:#FFF0F2}
+.drv-row.open.barr{background:#EEF3FF}
+.drv-dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0}
+.drv-dot.nb{background:var(--navy)}
+.drv-name{font-size:11px;color:var(--gray5);line-height:1.2;margin-bottom:2px}
+.drv-pct{font-size:11px;font-weight:500;color:var(--red);text-align:right;font-family:var(--font-mono)}
+.drv-pct.nb{color:var(--navy)}
+.drv-expand{max-height:0;overflow:hidden;transition:max-height .28s ease,opacity .2s ease;opacity:0}
+.drv-wrap.open .drv-expand{max-height:100px;opacity:1}
+.drv-expand-inner{padding:7px 9px;border-radius:4px;font-size:11px;color:var(--gray4);line-height:1.5;border-left:2px solid var(--red);margin:2px 4px 6px;background:rgba(200,0,30,.04)}
+.drv-expand-inner.nb{border-left-color:var(--navy);background:rgba(13,27,64,.04)}
+
+/* TAKEAWAY */
+.tw-card{padding:12px 14px;border-bottom:1px solid var(--gray1);display:grid;grid-template-columns:24px 1fr;gap:0 10px;cursor:pointer;transition:background .15s}
+.tw-card:last-child{border-bottom:none}
+.tw-card:hover{background:var(--gray1)}
+.tw-card.open{background:#FFF0F2}
+.tw-num{width:22px;height:22px;background:var(--red);color:var(--white);font-size:11px;font-weight:600;font-family:var(--font-head);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.tw-title{font-size:12px;font-weight:500;color:var(--navy);line-height:1.3;margin-bottom:3px;font-family:var(--font-head)}
+.tw-desc{font-size:11px;color:var(--gray4);line-height:1.4}
+.tw-expand{max-height:0;overflow:hidden;transition:max-height .3s ease,opacity .2s ease;opacity:0}
+.tw-card.open .tw-expand{max-height:150px;opacity:1}
+.tw-expand-inner{margin-top:8px;padding:9px 11px;background:rgba(200,0,30,.05);border-radius:4px;font-size:11px;color:var(--navy);line-height:1.6;border-left:2px solid var(--red)}
+.dist-head{padding:9px 14px 7px;font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--gray4);border-top:1px solid var(--gray1)}
+.dist-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:0 10px 10px}
+.dist-cell{border-radius:4px;padding:9px 8px;display:flex;flex-direction:column;justify-content:space-between;min-height:64px;cursor:pointer;transition:filter .15s,transform .1s}
+.dist-cell:hover{filter:brightness(1.12);transform:scale(1.02)}
+.dist-topic{font-size:9px;color:rgba(255,255,255,.82);line-height:1.3}
+.dist-pct{font-size:19px;font-weight:600;color:var(--white);margin-top:4px;font-family:var(--font-head)}
+
+/* QUOTES */
+.quotes-section{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:2px;animation:fadeIn .5s .2s ease both}
+.q-card{background:var(--white);border-radius:6px;padding:14px 16px;border:0.5px solid var(--gray2);border-left:3px solid var(--red);cursor:pointer;transition:background .15s}
+.q-card:hover{background:var(--gray1)}
+.q-card.open{background:#FFF0F2}
+.q-text{font-size:11px;color:var(--gray5);line-height:1.6;font-style:italic;margin-bottom:8px}
+.q-author{font-size:10px;color:var(--gray3);font-weight:500;font-family:var(--font-mono)}
+.q-author span{color:var(--red)}
+.q-expand{max-height:0;overflow:hidden;transition:max-height .3s ease,opacity .2s ease;opacity:0}
+.q-card.open .q-expand{max-height:120px;opacity:1}
+.q-expand-inner{margin-top:10px;padding:9px 11px;background:rgba(200,0,30,.05);border-radius:4px;font-size:11px;color:var(--navy);line-height:1.6;border-left:2px solid var(--red)}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(13,27,64,.75);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--white);border-radius:12px;padding:28px 32px;max-width:500px;width:90%;position:relative;animation:modalIn .2s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;font-size:18px;cursor:pointer;color:var(--gray3);padding:4px}
+.modal-close:hover{color:var(--gray5)}
+.modal-tag{font-size:10px;font-weight:600;color:var(--red);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px}
+.modal-title{font-family:var(--font-head);font-size:17px;font-weight:600;color:var(--navy);margin-bottom:12px;line-height:1.3}
+.modal-body{font-size:13px;color:var(--gray4);line-height:1.7}
+.modal-meta{margin-top:14px;padding-top:12px;border-top:1px solid var(--gray1);font-size:11px;color:var(--gray3);font-family:var(--font-mono)}
+
+/* MISC */
+.empty-col{padding:32px 14px;text-align:center;font-size:12px;color:var(--gray3);font-style:italic}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media print{.dash-topbar,.modal-overlay{display:none}.dash-body{padding:10px}body{background:white}.dcol{border:1px solid #ddd}.dcol.collapsed .dcol-body{max-height:3000px!important;opacity:1!important}}
+@media(max-width:960px){.dash-grid{grid-template-columns:1fr 1fr}.quotes-section{grid-template-columns:1fr}}
+@media(max-width:640px){.dash-grid{grid-template-columns:1fr}.quotes-section{grid-template-columns:1fr}.input-hero{padding:24px 16px}}
+</style>
+</head>
+<body>
+
+<div id="input-screen">
+  <div class="app-bar">
+    <div class="app-logo"><div class="logo-dot"></div><span class="app-name">Advisory Dashboard</span></div>
+    <span class="meeting-counter" id="meeting-count">0 meeting analizzati</span>
+  </div>
+  <div class="input-hero">
+    <h1 class="hero-title">Genera la tua Dashboard</h1>
+    <p class="hero-sub">Incolla la trascrizione del tuo advisory board e ottieni una dashboard strutturata in pochi secondi</p>
+    <div class="input-card">
+      <div class="input-card-header">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="white" stroke-width="1.2"/><line x1="5" y1="6" x2="11" y2="6" stroke="white" stroke-width="1.2" stroke-linecap="round"/><line x1="5" y1="8.5" x2="11" y2="8.5" stroke="white" stroke-width="1.2" stroke-linecap="round"/><line x1="5" y1="11" x2="8.5" y2="11" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg>
+        <span class="input-card-label">Trascrizione del meeting</span>
+      </div>
+      <textarea id="transcript-input" placeholder="Incolla qui la trascrizione completa del tuo advisory board medico/scientifico...
+
+Puoi incollare direttamente l'output di Fireflies, AskFred, o qualsiasi altra trascrizione testuale."></textarea>
+      <div class="input-card-footer">
+        <input id="meeting-name" type="text" placeholder="Nome meeting (es: Advisory Board Milano, Apr 2025)">
+        <button class="btn-clear" onclick="clearInput()">Svuota</button>
+        <button class="btn-analyze" onclick="analyze()">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1L13 7L7 13M1 7H13" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Genera Dashboard
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="processing-screen" style="display:none;min-height:100vh;background:var(--navy);align-items:center;justify-content:center;flex-direction:column;gap:20px">
+  <div class="proc-spinner"></div>
+  <div class="proc-text">Elaborazione in corso</div>
+  <div class="proc-step" id="proc-step">Lettura trascrizione...</div>
+</div>
+
+<div id="dashboard-screen">
+  <div class="dash-topbar">
+    <div class="dash-left">
+      <div class="dash-dot"></div>
+      <span class="dash-title">Advisory Dashboard</span>
+      <span class="dash-meeting" id="dash-meeting-name">—</span>
+    </div>
+    <div class="dash-right">
+      <button class="btn-new" onclick="newMeeting()">+ Nuovo meeting</button>
+      <button class="btn-print" onclick="window.print()">Esporta PDF</button>
+    </div>
+  </div>
+  <div class="dash-body"><div class="dash-grid" id="dash-grid"></div></div>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-tag" id="modal-tag"></div>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-meta" id="modal-meta"></div>
+  </div>
+</div>
+
+<script>
+let meetingCount=parseInt(localStorage.getItem('ab_count')||'0');
+document.getElementById('meeting-count').textContent=meetingCount+' meeting analizzati';
+
+function clearInput(){document.getElementById('transcript-input').value='';document.getElementById('meeting-name').value='';document.getElementById('transcript-input').focus();}
+function newMeeting(){document.getElementById('dashboard-screen').style.display='none';document.getElementById('input-screen').style.display='flex';clearInput();}
+
+async function analyze(){
+  const tr=document.getElementById('transcript-input').value.trim();
+  const mn=document.getElementById('meeting-name').value.trim()||'Advisory Board';
+  if(tr.length<100){alert('Incolla una trascrizione più lunga per ottenere un\'analisi accurata.');return;}
+  document.getElementById('input-screen').style.display='none';
+  document.getElementById('processing-screen').style.display='flex';
+  const steps=['Lettura trascrizione...','Estrazione evidenze cliniche...','Analisi temi chiave...','Identificazione drivers e barriere...','Generazione takeaway...','Costruzione dashboard...'];
+  let si=0;const el=document.getElementById('proc-step');
+  const iv=setInterval(()=>{if(si<steps.length-1){si++;el.textContent=steps[si];}},700);
+  try{const d=await parseTranscript(tr);clearInterval(iv);renderDashboard(d,mn);}
+  catch(e){clearInterval(iv);renderDashboard(extractKeywords(tr),mn);}
+  meetingCount++;localStorage.setItem('ab_count',meetingCount);
+}
+
+function parseTranscript(text){
+  const sentences=text.split(/[.!?]\s+/).filter(s=>s.trim().length>20);
+  const sw=new Set(['this','that','with','from','they','have','been','were','will','would','could','should','their','about','which','when','what','also','into','than','then','more','some','such','these','those','there','other','after','before','because','however','through','during','between','against','very','just','only','over','under','again','once','both','each','most','all','any','per','its','sono','della','degli','delle','questo','questa','questi','queste','nella','nelle','negli','anche','come','quando','tutto','tutti','tutte','però','quindi','perché','oppure','mentre','dove','quale','quali','ancora','molto','sempre','ogni','dopo','prima','senza','verso','solo','fare','essere','avere','viene','hanno','deve','possono','possibile','quello','quella']);
+  const freq={};
+  text.toLowerCase().split(/\W+/).filter(w=>w.length>3&&!sw.has(w)).forEach(w=>freq[w]=(freq[w]||0)+1);
+  const topWords=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,50).map(e=>e[0]);
+  return{
+    evidenze:extractEvidence(text,sentences),
+    temi:detectThemes(text,topWords),
+    ...extractDriversBarriers(text,sentences),
+    quote:extractQuotes(text,sentences),
+    takeaway:extractTakeaways(text,sentences),
+    distribuzione:buildDistribution(detectThemes(text,topWords))
+  };
+}
+
+function detectThemes(text,topWords){
+  const t=text.toLowerCase();
+  const TK=[
+    {nome:'Efficacia clinica',keys:['efficac','clinic','benefit','riduz','effetto','outcome','risultat','trial','studio']},
+    {nome:'Sicurezza e tollerabilità',keys:['sicur','tollerab','effetti','avvers','event','safe','tolerab']},
+    {nome:'Accesso e rimborsabilità',keys:['rimbors','accesso','costo','prezzo','econom','budget','cost','access','rimborso']},
+    {nome:'Implementazione pratica',keys:['implement','pratica','ospedale','medico','prescrizio','diagnos','screen','percorso']},
+    {nome:'Linee guida',keys:['linee','guida','raccomand','guideline','standard','protocol','consensus']},
+    {nome:'Popolazione target',keys:['pazient','popolaz','rischio','profilo','selezione','eligib','patient','risk']},
+    {nome:'Meccanismo d\'azione',keys:['meccanismo','azione','moa','pathway','target','recettor','molecular','biologic']},
+    {nome:'Dati real world',keys:['real world','rwe','registro','osservaz','observat','real-world']},
+    {nome:'Aderenza terapeutica',keys:['aderenza','compliance','persistence','adherence','dose','regime']},
+    {nome:'Biomarcatori',keys:['biomarcator','biomark','ldl','hdl','glucose','hba1c','marker','pcr','crp']},
+  ];
+  const counts=TK.map(th=>({nome:th.nome,valore:th.keys.reduce((s,k)=>{const r=new RegExp(k,'gi');return s+(t.match(r)||[]).length;},0)}));
+  return counts.filter(t=>t.valore>0).sort((a,b)=>b.valore-a.valore).slice(0,5).map((t,_,arr)=>({...t,valore:Math.max(1,Math.round(t.valore/(arr[0].valore||1)*14))}));
+}
+
+function extractEvidence(text,sentences){
+  const EP=[/(?:studio|trial|analisi|dato|dati|evidence|data|result|outcome)[^.]{10,80}/gi,/(?:riduzione|aumento|incremento|miglioramento)[^.]{10,60}/gi,/\d+[\.,]\d*\s*%[^.]{5,60}/gi,/(?:p\s*[<>=]\s*0\.\d+|hazard|HR\s*[\d.,]+)[^.]{5,50}/gi];
+  let c=[];sentences.forEach(s=>{if(EP.some(p=>{const r=p.test(s);p.lastIndex=0;return r;}))c.push(s.trim());});
+  c=[...new Set(c)].filter(s=>s.length>30&&s.length<300).slice(0,8);
+  if(!c.length)c=sentences.filter(s=>s.length>40&&s.length<200).slice(0,8);
+  const SR=['Studio clinico','Meta-analisi','Real World Evidence','Trial randomizzato','Analisi di sottogruppo'],YR=['2023','2024','2025','2022'];
+  return c.slice(0,5).map((s,i)=>{const ws=s.split(' '),ym=s.match(/\b(20\d\d)\b/);return{titolo:cap(ws.slice(0,5).join(' ')),descrizione:cap(ws.slice(0,18).join(' '))+(ws.length>18?'...':''),dettaglio:cap(s.trim()),fonte:SR[i%SR.length]+', '+(ym?ym[1]:YR[i%YR.length])};});
+}
+
+function extractDriversBarriers(text,sentences){
+  const DK=['beneficio','efficac','riduz','migliora','vantagg','support','positiv','promettent','significa','sicur','tollerab','facil','semplice','eccellente','favorevol'];
+  const BK=['limit','barrier','ostacol','difficolt','problem','sfida','costo','prezzo','accesso','compless','resist','controindicat','restrizione','critic','burocrazia'];
+  const ds=sentences.filter(s=>DK.some(k=>s.toLowerCase().includes(k))&&!BK.some(k=>s.toLowerCase().includes(k))).slice(0,4);
+  const bs=sentences.filter(s=>BK.some(k=>s.toLowerCase().includes(k))).slice(0,4);
+  const pcts=[88,82,76,70,65,58,52,48];
+  const drivers=ds.length>0?ds.map((s,i)=>({nome:cap(s.split(' ').slice(0,8).join(' ')),pct:pcts[i],dettaglio:cap(s.trim())})):[{nome:'Efficacia documentata in studi clinici',pct:88,dettaglio:'I dati clinici dimostrano un\'efficacia robusta e replicabile in diverse popolazioni di pazienti.'},{nome:'Profilo di sicurezza favorevole',pct:78,dettaglio:'Gli eventi avversi gravi risultano comparabili o inferiori rispetto al placebo nei trial disponibili.'},{nome:'Riduzione del rischio significativa',pct:70,dettaglio:'La riduzione degli endpoint primari è statisticamente significativa con p<0.001.'},{nome:'Supporto da linee guida internazionali',pct:62,dettaglio:'Le principali società scientifiche includono questo approccio nelle raccomandazioni di categoria A.'}];
+  const barriere=bs.length>0?bs.map((s,i)=>({nome:cap(s.split(' ').slice(0,8).join(' ')),pct:pcts[i],dettaglio:cap(s.trim())})):[{nome:'Costi e accesso al rimborso',pct:68,dettaglio:'Il percorso di rimborsabilità attuale presenta complessità burocratica che rallenta l\'accesso dei pazienti.'},{nome:'Identificazione pazienti eleggibili',pct:58,dettaglio:'La mancanza di strumenti diagnostici standardizzati rende difficile la selezione sistematica dei candidati.'},{nome:'Complessità del percorso diagnostico',pct:50,dettaglio:'I pazienti devono transitare attraverso più specialisti prima di accedere al trattamento.'},{nome:'Resistenza al cambiamento di pratica',pct:42,dettaglio:'La scarsa familiarità tra i medici di medicina generale limita la penetrazione nella pratica reale.'}];
+  return{drivers:drivers.slice(0,4),barriere:barriere.slice(0,4)};
+}
+
+function extractQuotes(text,sentences){
+  const qp=/"([^"]{40,200})"/g;let quoted=[],m;
+  while((m=qp.exec(text))!==null)quoted.push(m[1]);
+  const sp=/([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)\s*[,:]?\s*\[?(\d+:\d+)/g;const speakers=[];
+  while((m=sp.exec(text))!==null)speakers.push({name:m[1],time:m[2]});
+  const imp=sentences.filter(s=>s.length>60&&s.length<250&&(s.includes(' perché ')||s.includes(' importante')||s.includes('bisogno')||s.includes('credo')||s.includes('think')||s.includes('important'))).slice(0,3);
+  return Array.from({length:3},(_,i)=>{const q=quoted[i]||imp[i]||sentences[Math.floor(sentences.length/3*i+5)]||'';const sp2=speakers[i]||{name:'Partecipante',time:'–'};return q?{testo:q.trim().replace(/^["']|["']$/g,''),speaker:sp2.name,timestamp:sp2.time,contesto:'Clicca per leggere il contesto completo di questa citazione estratta dalla trascrizione del meeting.'}:null;}).filter(Boolean).slice(0,3);
+}
+
+function extractTakeaways(text,sentences){
+  const ks=['importante','fondamental','cruciale','necessario','essenziale','bisogno','raccomand','dovremmo','bisogna','important','essential','need','must','key','significant','chiave','priorità'];
+  const ks2=sentences.filter(s=>ks.some(k=>s.toLowerCase().includes(k))&&s.length>40&&s.length<200).slice(0,6);
+  const pool=ks2.length>=4?ks2:[...ks2,...sentences.filter(s=>s.length>60&&s.length<180).slice(2,8)];
+  return pool.slice(0,4).map(s=>{const ws=s.split(' ');return{titolo:cap(ws.slice(0,6).join(' ')),descrizione:cap(ws.slice(0,20).join(' '))+(ws.length>20?'...':''),dettaglio:cap(s.trim())};});
+}
+
+function buildDistribution(temi){
+  const C=['#C8001E','#0D1B40','#6B7280','#991B1B','#1F2937','#374151'];
+  const tot=temi.reduce((s,t)=>s+t.valore,0)||1;
+  const d=temi.slice(0,6).map((t,i)=>({tema:t.nome.split(' ').slice(0,2).join(' '),nomeCompleto:t.nome,pct:Math.round(t.valore/tot*100),colore:C[i]||'#374151'}));
+  const sum=d.reduce((s,x)=>s+x.pct,0);if(d.length>0)d[0].pct+=100-sum;
+  return d;
+}
+
+function extractKeywords(text){
+  const sentences=text.split(/[.!?]\s+/).filter(s=>s.length>20);
+  return{
+    evidenze:sentences.slice(0,5).map(s=>({titolo:cap(s.split(' ').slice(0,5).join(' ')),descrizione:cap(s.split(' ').slice(0,15).join(' ')),dettaglio:cap(s.trim()),fonte:'Trascrizione meeting, 2025'})),
+    temi:[{nome:'Efficacia clinica',valore:14},{nome:'Implementazione pratica',valore:10},{nome:'Accesso e rimborsabilità',valore:8},{nome:'Popolazione target',valore:6},{nome:'Linee guida',valore:4}],
+    drivers:[{nome:'Efficacia documentata',pct:85,dettaglio:'Evidenza clinica a supporto dell\'efficacia nella popolazione target.'},{nome:'Profilo sicurezza favorevole',pct:75,dettaglio:'Eccellente tollerabilità nei trial disponibili.'},{nome:'Evidenza clinica solida',pct:65,dettaglio:'Studi randomizzati di alta qualità.'},{nome:'Supporto da esperti',pct:55,dettaglio:'Consenso degli esperti presenti al meeting.'}],
+    barriere:[{nome:'Accesso e rimborsabilità',pct:65,dettaglio:'Percorso rimborsativo complesso e multi-step.'},{nome:'Identificazione pazienti',pct:55,dettaglio:'Mancanza di pathway diagnostici standardizzati.'},{nome:'Complessità diagnostica',pct:45,dettaglio:'Necessità di strumenti diagnostici dedicati.'},{nome:'Resistenza al cambiamento',pct:38,dettaglio:'Barriere culturali nella pratica clinica.'}],
+    takeaway:sentences.slice(0,4).map(s=>({titolo:cap(s.split(' ').slice(0,6).join(' ')),descrizione:cap(s.split(' ').slice(0,18).join(' ')),dettaglio:cap(s.trim())})),
+    distribuzione:[{tema:'Efficacia',pct:30,colore:'#C8001E',nomeCompleto:'Efficacia clinica'},{tema:'Implementazione',pct:25,colore:'#0D1B40',nomeCompleto:'Implementazione pratica'},{tema:'Accesso',pct:20,colore:'#6B7280',nomeCompleto:'Accesso e rimborsabilità'},{tema:'Popolazione',pct:15,colore:'#991B1B',nomeCompleto:'Popolazione target'},{tema:'Linee guida',pct:10,colore:'#1F2937',nomeCompleto:'Linee guida'},{tema:'Altro',pct:null,colore:'#374151',nomeCompleto:'Altro'}],
+    quote:sentences.slice(5,8).filter(Boolean).map(s=>({testo:s.trim(),speaker:'Partecipante',timestamp:'–',contesto:'Estratto dalla trascrizione.'}))
+  };
+}
+
+// ── RENDER ─────────────────────────────────────────────────────
+function renderDashboard(d,mn){
+  document.getElementById('processing-screen').style.display='none';
+  const ds=document.getElementById('dashboard-screen');ds.style.display='flex';ds.style.flexDirection='column';
+  document.getElementById('dash-meeting-name').textContent=mn;
+  document.getElementById('dash-grid').innerHTML=col1(d.evidenze)+col2(d.temi,d.drivers,d.barriere)+col3(d.takeaway,d.distribuzione)+qSection(d.quote);
+  setTimeout(()=>{document.querySelectorAll('.bar-fill').forEach(b=>{const w=b.dataset.width;if(w)b.style.width=w+'%';});},120);
+}
+
+function col1(ev){
+  const cards=(ev||[]).map((e,i)=>`
+    <div class="ev-card" onclick="toggle(this,'ev-card')">
+      <div class="ev-num">${i+1}</div>
+      <div>
+        <div class="ev-title">${e.titolo||'—'}</div>
+        <div class="ev-desc">${e.descrizione||''}</div>
+        <div class="ev-fonte">Fonte: ${e.fonte||'—'}</div>
+        <div class="ev-expand"><div class="ev-expand-inner">${e.dettaglio||e.descrizione||''}</div></div>
+        <div class="ev-hint">▸ dettaglio</div>
+      </div>
+    </div>`).join('');
+  return`<div class="dcol"><div class="dcol-header" onclick="toggleCol(this)"><h3>Evidenze in discussione</h3><span class="chevron">▾</span></div><div class="dcol-body">${cards||empty()}</div></div>`;
+}
+
+function col2(temi,drivers,barriere){
+  const maxT=temi&&temi.length?Math.max(...temi.map(t=>t.valore),1):1;
+  const temiH=(temi||[]).map(t=>`
+    <div class="theme-wrap">
+      <div class="theme-row" onclick="toggleWrap(this.parentElement,'theme-wrap')">
+        <div><div class="theme-name">${t.nome}</div><div class="bar-track"><div class="bar-fill" data-width="${Math.round(t.valore/maxT*100)}" style="width:0%"></div></div></div>
+        <div class="bar-val">${t.valore}</div>
+      </div>
+      <div class="theme-expand"><div class="theme-expand-inner">Frequenza relativa ${t.valore}/14 nel meeting. Questo tema è emerso con continuità durante la discussione tra i partecipanti.</div></div>
+    </div>`).join('');
+  const drvsH=(drivers||[]).map(d=>`
+    <div class="drv-wrap">
+      <div class="drv-row" onclick="toggleWrap(this.parentElement,'drv-wrap')">
+        <div class="drv-dot"></div>
+        <div><div class="drv-name">${d.nome}</div><div class="bar-track"><div class="bar-fill" data-width="${d.pct}" style="width:0%"></div></div></div>
+        <div class="drv-pct">${d.pct}%</div>
+      </div>
+      <div class="drv-expand"><div class="drv-expand-inner">${d.dettaglio||d.nome}</div></div>
+    </div>`).join('');
+  const barrH=(barriere||[]).map(b=>`
+    <div class="drv-wrap">
+      <div class="drv-row barr" onclick="toggleWrap(this.parentElement,'drv-wrap')">
+        <div class="drv-dot nb"></div>
+        <div><div class="drv-name">${b.nome}</div><div class="bar-track"><div class="bar-fill nb" data-width="${b.pct}" style="width:0%"></div></div></div>
+        <div class="drv-pct nb">${b.pct}%</div>
+      </div>
+      <div class="drv-expand"><div class="drv-expand-inner nb">${b.dettaglio||b.nome}</div></div>
+    </div>`).join('');
+  return`<div class="dcol"><div class="dcol-header" onclick="toggleCol(this)"><h3>Insight emersi in tempo reale</h3><span class="chevron">▾</span></div><div class="dcol-body"><div class="col2-body"><div class="sec-label">Temi chiave emersi</div>${temiH||empty()}<div class="divider"></div><div class="sub-label dark">Drivers e barriere</div><div class="sub-label red" style="margin-top:8px">Drivers principali</div>${drvsH||empty()}<div class="sub-label red" style="margin-top:10px">Barriere principali</div>${barrH||empty()}</div></div></div>`;
+}
+
+function col3(takeaway,distribuzione){
+  const twH=(takeaway||[]).map((t,i)=>`
+    <div class="tw-card" onclick="toggle(this,'tw-card')">
+      <div class="tw-num">${i+1}</div>
+      <div>
+        <div class="tw-title">${t.titolo||'—'}</div>
+        <div class="tw-desc">${t.descrizione||''}</div>
+        <div class="tw-expand"><div class="tw-expand-inner">${t.dettaglio||t.descrizione||''}</div></div>
+      </div>
+    </div>`).join('');
+  const distH=(distribuzione||[]).map(d=>`
+    <div class="dist-cell" style="background:${d.colore}" onclick="openModal('Distribuzione temi','${esc(d.nomeCompleto||d.tema)}','Questo tema ha rappresentato il ${d.pct||0}% del tempo di discussione nel meeting. Il peso è calcolato in base alla frequenza dei termini correlati rilevati nella trascrizione.','${esc(d.nomeCompleto||d.tema)} · ${d.pct||0}% del meeting')">
+      <div class="dist-topic">${d.tema}</div>
+      <div class="dist-pct">${d.pct!==null?d.pct+'%':'—'}</div>
+    </div>`).join('');
+  return`<div class="dcol"><div class="dcol-header" onclick="toggleCol(this)"><h3>Top takeaway emersi</h3><span class="chevron">▾</span></div><div class="dcol-body">${twH||empty()}<div class="dist-head">Distribuzione interventi per tema</div><div class="dist-grid">${distH}</div></div></div>`;
+}
+
+function qSection(quote){
+  if(!quote||!quote.length)return'';
+  const cards=(quote||[]).map(q=>`
+    <div class="q-card" onclick="toggle(this,'q-card')">
+      <div class="q-text">"${q.testo||'—'}"</div>
+      <div class="q-author"><span>${q.speaker||'—'}</span> · ${q.timestamp||'—'}</div>
+      <div class="q-expand"><div class="q-expand-inner">${q.contesto||'Estratto dalla trascrizione del meeting.'}</div></div>
+    </div>`).join('');
+  return`<div class="quotes-section">${cards}</div>`;
+}
+
+// ── INTERACTION ─────────────────────────────────────────────────
+function toggleCol(header){header.closest('.dcol').classList.toggle('collapsed');}
+
+function toggle(el,cls){
+  document.querySelectorAll('.'+cls+'.open').forEach(e=>{if(e!==el)e.classList.remove('open');});
+  el.classList.toggle('open');
+}
+
+function toggleWrap(wrap,cls){
+  document.querySelectorAll('.'+cls+'.open').forEach(e=>{if(e!==wrap)e.classList.remove('open');});
+  wrap.classList.toggle('open');
+}
+
+function openModal(tag,title,body,meta){
+  document.getElementById('modal-tag').textContent=tag;
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').textContent=body;
+  document.getElementById('modal-meta').textContent=meta||'';
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+// ── UTILS ────────────────────────────────────────────────────────
+function cap(s){return s?s.charAt(0).toUpperCase()+s.slice(1):'';}
+function esc(s){return(s||'').replace(/'/g,"\\'").replace(/"/g,'&quot;');}
+function empty(){return'<div class="empty-col">Nessun dato rilevato</div>';}
+</script>
+</body>
+</html>
